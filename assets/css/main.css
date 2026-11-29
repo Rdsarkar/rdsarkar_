@@ -1,0 +1,186 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --term-bg: #0d1117;
+  --go-cyan: #00add8;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--term-bg);
+  color: #c9d1d9;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: '"JetBrains Mono"', ui-monospace, monospace;
+  overflow-x: hidden;
+}
+
+/* ---------- CRT treatment ---------- */
+
+.crt-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.045) 0px,
+    rgba(255, 255, 255, 0.045) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+.crt-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(0, 173, 216, 0.08), transparent 55%);
+}
+
+.crt-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  pointer-events: none;
+  box-shadow: inset 0 0 180px 40px rgba(0, 0, 0, 0.75);
+}
+
+.crt-flicker {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  pointer-events: none;
+  background: var(--go-cyan);
+  opacity: 0.035;
+  animation: flicker 6s infinite;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.03;
+  }
+  48% {
+    opacity: 0.045;
+  }
+  52% {
+    opacity: 0.018;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-flicker {
+    animation: none;
+    opacity: 0.025;
+  }
+  .crt-scanlines {
+    opacity: 0.5;
+  }
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- terminal bits ---------- */
+
+.caret {
+  display: inline-block;
+  width: 0.56em;
+  height: 1.05em;
+  translate: 0 0.16em;
+  background: var(--go-cyan);
+  box-shadow: 0 0 10px rgba(0, 173, 216, 0.75);
+}
+
+.caret-blink {
+  animation: caretBlink 1.05s step-end infinite;
+}
+
+@keyframes caretBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.term-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #30363d transparent;
+}
+.term-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.term-scroll::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 99px;
+}
+.term-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.text-glow {
+  text-shadow: 0 0 12px rgba(0, 173, 216, 0.45);
+}
+
+.grid-bg {
+  background-image: linear-gradient(rgba(48, 54, 61, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(48, 54, 61, 0.35) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black, transparent 70%);
+}
+
+/* confetti */
+.confetti-piece {
+  position: absolute;
+  top: -12vh;
+  width: 9px;
+  height: 14px;
+  border-radius: 1px;
+  will-change: transform, opacity;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.25, 0.75, 0.6, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 0px), 112vh, 0) rotate(var(--rot, 540deg));
+    opacity: 0.9;
+  }
+}
+
+/* print: GUI mode only, ink friendly */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .print-plain,
+  .print-plain * {
+    background: transparent !important;
+    color: #111 !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+}
