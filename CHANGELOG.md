@@ -38,8 +38,11 @@ derived from reading the code, not a record of incremental changes.
   - `docs/NEW_PROJECT_SETUP.md` — a portable checklist for setting up CI/CD on
     a *different* project: the CI-lives-in-the-repo / CD-lives-in-the-host
     split, the three questions every host asks, build settings per framework,
-    the JavaScript-only limitation of Cloudflare Workers and what to use
-    instead, and a troubleshooting table.
+    the JavaScript/WebAssembly-only limitation of Cloudflare Workers and what
+    to use instead, a **Go section** (a complete `setup-go` CI workflow, plus
+    the three CD paths — Hugo static output, Go compiled to WASM, and a normal
+    `net/http` server on another host with Cloudflare proxying in front), and a
+    troubleshooting table.
   - `docs/CI_CD.md` — step-by-step setup (connecting the repo to Cloudflare
     Pages, build settings, branch control, Hostinger → Cloudflare nameservers,
     apex + `www` custom domains, the `www` → apex redirect, the runtime webhook
