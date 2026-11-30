@@ -20,5 +20,4 @@ Root documents: [AGENTS.md](../AGENTS.md) · [PROJECT.md](../PROJECT.md) ·
 [DEPLOYMENT.md](../DEPLOYMENT.md) · [DECISIONS.md](../DECISIONS.md) ·
 [CHANGELOG.md](../CHANGELOG.md) · [README.md](../README.md)
 
-Each of the five files above also has a one-line pointer file at the repository
-root (`/SECURITY.md` and so on). Those are stubs — the content is here.
+These files live only here. There are no duplicate copies at the repository root.

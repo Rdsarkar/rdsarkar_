@@ -273,16 +273,27 @@ Nothing validates uniqueness. With one job and six distinct projects this is
 theoretical today; it becomes real the moment a second role at the same employer
 is added. See [../DATABASE.md](../DATABASE.md).
 
-## C10 — Two copies of the résumé PDF
+## ~~C10~~ — FIXED 2026-11-30 — the duplicate résumé PDF is gone
 
-`CV_RAJDEEP.pdf` (repo root, tracked, referenced by nothing in code) and
-`public/resume.pdf` (served, linked from `socials`). They can drift. The README
-documents the root file as the source the content was transcribed from, so the
-duplication is intentional — but there is no process keeping them in step, and
-no check that `public/resume.pdf` exists at all (nothing type-checks the
-`/resume.pdf` string in `data/cv.ts:209`).
+`CV_RAJDEEP.pdf` at the repo root was **byte-identical** to `public/resume.pdf`
+(confirmed with `cmp`), so 120 KB was stored twice with no process keeping the
+two in step. The root copy was referenced by nothing in code and has been
+deleted; `public/resume.pdf` is the single source.
 
-## C11 — `netlify.toml` `publish = "dist"` is correct but non-obvious
+**Still open:** nothing type-checks that `public/resume.pdf` exists. The
+`/resume.pdf` string in `data/cv.ts` is just a string, so removing the file
+would produce a silent 404 behind the Résumé link.
+
+## ~~C11~~ / ~~C11b~~ — RESOLVED 2026-11-30 — `netlify.toml` deleted
+
+Both findings concerned a committed `netlify.toml` that had become inert once
+the site moved to Cloudflare. The file has been removed, so neither the
+confusing `publish = "dist"` nor the misleading leftover config exists any
+more. Deployment is Cloudflare's Git integration; see [CI_CD.md](CI_CD.md).
+
+The original findings follow for context.
+
+### Original finding — C11
 
 `nuxt.config.ts` sets no `nitro.preset`. Locally, `nuxt build` uses
 `node-server` and writes `.output/` — **no `dist/` is produced**. The setting
@@ -296,16 +307,15 @@ looks wrong. Pinning `nitro: { preset: 'netlify' }` or a comment in
 `netlify.toml` would remove the ambiguity. See
 [../DEPLOYMENT.md](../DEPLOYMENT.md).
 
-## C11b — `netlify.toml` is now inert but still committed
+### Original finding — C11b
 
-As of 2026-11-30 the site deploys to **Cloudflare Pages** via Cloudflare's Git
-integration, not Netlify. `netlify.toml` is still in the repository declaring
+As of 2026-11-30 the site deploys to **Cloudflare** via Cloudflare's Git
+integration, not Netlify. `netlify.toml` was still in the repository declaring
 `publish = "dist"` and `NODE_VERSION = "20"`.
 
-It is harmless — only Netlify reads it — but it is now actively misleading to
-anyone orienting themselves from the config files, and it is the reason C11
-above was confusing in the first place. It was left in place rather than removed
-without being asked. Delete it once the Cloudflare path is proven.
+It was harmless — only Netlify reads it — but actively misleading to anyone
+orienting themselves from the config files, and it was the reason C11 above was
+confusing in the first place.
 
 Note the coincidence that kept this from being noticed: the Cloudflare preset
 *also* outputs to `dist/`, so `publish = "dist"` happens to be correct for both.
@@ -438,7 +448,7 @@ These are consequences of deliberate choices, not mistakes. Recorded so nobody
 | ~~Where is `rdsarkar.com` actually hosted?~~ | **Resolved 2026-11-30**: Cloudflare Pages (free), domain at Hostinger. Confirmed by the owner; CD implemented in [CI_CD.md](CI_CD.md). |
 | Is `NUXT_CONTACT_WEBHOOK_URL` set in production? | Cannot be determined from the repository. On Cloudflare it belongs in **Pages → Settings → Variables and Secrets**, not in GitHub secrets, because it is read at runtime ([CI_CD.md](CI_CD.md) step 7). If unset, live submissions reach only the Worker log. **Not verified.** |
 | Has the form ever been exercised in production? | No analytics, no persistence, no logs available here. **Not verified.** |
-| Is `public/resume.pdf` current, and identical to `CV_RAJDEEP.pdf`? | Both are binaries; not diffed as part of this review. **Not verified.** |
+| ~~Is `public/resume.pdf` identical to `CV_RAJDEEP.pdf`?~~ | **Resolved 2026-11-30**: they were byte-identical (`cmp`), and the duplicate was deleted. Whether `public/resume.pdf` is the *current* CV is still for the owner to confirm. |
 | Does `og.png` render correctly in link previews? | Requires an external debugger. **Not verified.** |
 | Real-browser behaviour of the typewriter, focus and print paths | Not exercised in this review — only `npm run typecheck` was run (clean). See the manual checklist in [../TESTING.md](../TESTING.md). |
 | Lighthouse / Core Web Vitals | Never measured. The Google Fonts render-blocking stylesheet is the obvious first suspect. **Not verified.** |

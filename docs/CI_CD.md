@@ -310,9 +310,9 @@ Cloudflare are both unaffected — they start from a fresh clone and `dist` is
 gitignored — but if you ever build the Cloudflare preset *locally*, `rm dist`
 first. Context in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) C11.
 
-**`netlify.toml` is now inert.** Still committed, still says `publish = "dist"`.
-Harmless — only Netlify reads it — but misleading now you are on Cloudflare.
-Delete it when you are confident. Noted as C11b.
+**`netlify.toml` has been deleted** (2026-11-30). It was inert once the site
+moved to Cloudflare, and only Netlify ever read it. If you ever move back, Nitro
+still has a `netlify` preset — see [../DEPLOYMENT.md](../DEPLOYMENT.md).
 
 **CI cannot catch logic errors**, because there are no tests. `typecheck` and
 `build` catch type errors, syntax errors and broken imports. They cannot catch a
@@ -354,6 +354,6 @@ close. Worker requests are 100,000/day, which a CV site will not approach.
 - [../DEPLOYMENT.md](../DEPLOYMENT.md) — build output, hosting options, rollback
 - [../ENVIRONMENT.md](../ENVIRONMENT.md) — environment variables
 - [../TESTING.md](../TESTING.md) — what CI does and does not cover
-- [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — C11 (`dist` symlink), C11b (`netlify.toml`), A2 (webhook loss)
+- [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — C11c (deploy config not in git), A2 (webhook loss)
 - [../DECISIONS.md](../DECISIONS.md) — decisions 28 and 29
 - [../AGENTS.md](../AGENTS.md) — rule 19 (never deploy unasked)

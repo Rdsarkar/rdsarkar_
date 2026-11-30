@@ -90,6 +90,19 @@ derived from reading the code, not a record of incremental changes.
   flood but not a distributed one; a Cloudflare WAF rule is the durable answer.
   Closes `docs/KNOWN_ISSUES.md` A3 (partly).
 
+### Removed
+- `netlify.toml` — inert since the site moved to Cloudflare; only Netlify ever
+  read it. Closes `docs/KNOWN_ISSUES.md` C11 and C11b. Nitro still has a
+  `netlify` preset if you ever move back; see `DEPLOYMENT.md`.
+- `CV_RAJDEEP.pdf` — **byte-identical** to `public/resume.pdf` (confirmed with
+  `cmp`), referenced by nothing in code. 120 KB stored twice with nothing
+  keeping the copies in step. `public/resume.pdf` is now the single source.
+  Closes `docs/KNOWN_ISSUES.md` C10.
+- The five one-line pointer files at the repository root — `SECURITY.md`,
+  `BUSINESS_LOGIC.md`, `USER_FLOWS.md`, `INTEGRATIONS.md`, `KNOWN_ISSUES.md`.
+  They held no content, only a link to the real file in `docs/`. Those five
+  documents now live only in `docs/`.
+
 ### Fixed
 - **A failing contact webhook no longer loses the enquiry.** The outbound
   `$fetch` is wrapped in `try/catch`; on failure the submission is written to

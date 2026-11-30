@@ -42,7 +42,7 @@ All verified in source.
 | Styling | Tailwind CSS via `@nuxtjs/tailwindcss` | 3.4.19 / 6.14.0 |
 | Server runtime | Nitro (bundled with Nuxt), `h3` handlers | nitropack 2.14.0, h3 1.15.11 |
 | Type checking | `vue-tsc` via `nuxt typecheck` | 2.2.12 |
-| Node | 20 (pinned in `netlify.toml`) | — |
+| Node | 20 (set as `NODE_VERSION` in Cloudflare, and in CI) | — |
 
 There are **no runtime dependencies** in `package.json` — only the five dev
 dependencies above. Fonts (JetBrains Mono, Inter) are loaded from Google Fonts
@@ -123,6 +123,4 @@ Root:
 | [docs/QUICK_SETUP.md](docs/QUICK_SETUP.md) | One-page CI/CD setup for a new project: frontend and backend |
 | [docs/NEW_PROJECT_SETUP.md](docs/NEW_PROJECT_SETUP.md) | The detailed version, with reasons and edge cases |
 
-The five `docs/` files also have one-line pointer stubs at the root
-(`/SECURITY.md`, `/BUSINESS_LOGIC.md`, `/USER_FLOWS.md`, `/INTEGRATIONS.md`,
-`/KNOWN_ISSUES.md`) so they are findable from either place.
+Those five live only in `docs/`. There are no duplicate copies at the root.

@@ -14,9 +14,8 @@ workflow in this repository, by design — see
 [docs/CI_CD.md](docs/CI_CD.md)** — read that first; this document covers the
 build itself and the manual alternatives.
 
-`netlify.toml` is still committed but is now **inert** — nothing but Netlify
-reads it. It is harmless, and was left in place rather than removed
-unprompted.
+`netlify.toml` was removed on 2026-11-30: it was inert once the site moved to
+Cloudflare, and only Netlify ever read it.
 
 ## Build
 
@@ -44,10 +43,12 @@ node .output/server/index.mjs     # honours PORT, default 3000
 npm run preview
 ```
 
-Nitro picks its preset from the environment. On Netlify (where `NETLIFY` is
-set) it switches to the `netlify` preset automatically and writes `dist/` plus
-`.netlify/functions-internal/`, which is why `netlify.toml` declares
-`publish = "dist"`. There is no explicit `nitro.preset` in `nuxt.config.ts`.
+Nitro picks its preset from the environment, and there is no explicit
+`nitro.preset` in `nuxt.config.ts`. Inside Cloudflare's builder the
+`CF_PAGES` / `WORKERS_CI` variables are set, `std-env` reports the provider as
+Cloudflare, and Nitro selects the matching preset on its own — so the
+production build needs no configuration. Locally, with none of those set, you
+get the default `node-server` output in `.output/`.
 
 ## Automated deployment (current setup)
 
@@ -103,19 +104,14 @@ is not in a world-readable unit file.
 
 ### 2. Netlify
 
-`netlify.toml` is committed and complete:
-
-```toml
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "20"
-```
+Still possible — Nitro has a `netlify` preset and auto-detects the `NETLIFY`
+environment variable. You would need to recreate a `netlify.toml` with
+`command = "npm run build"`, `publish = "dist"` and `NODE_VERSION = "20"`; the
+one that used to be committed was deleted when the site moved to Cloudflare.
 
 Set `NUXT_CONTACT_WEBHOOK_URL` in the Netlify UI under site environment
-variables, not in `netlify.toml`. The endpoint runs as a Netlify function.
+variables, never in a committed file. The endpoint runs as a Netlify
+function.
 
 ### 3. Static hosting — GitHub Pages, S3, Cloudflare Pages, plain Nginx
 

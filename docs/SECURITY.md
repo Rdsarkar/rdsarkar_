@@ -111,7 +111,8 @@ equivalent.**
   them.**
 - **Transport**: HTTPS is the host's responsibility — nothing in this
   repository enforces it. There is no HSTS header, no `strict-transport-security`
-  configuration and no HTTPS redirect in `netlify.toml`.
+  configuration and no HTTPS redirect configured. Cloudflare offers both as
+  free-tier toggles — see the recommendations below.
 - **No tracking.** No analytics, no pixels, no cookies, no fingerprinting.
   Google Fonts is the only third-party request and it does expose visitor IPs
   to Google (relevant under GDPR for an EU audience); self-hosting the two
@@ -158,7 +159,8 @@ Ordered by how much they matter for this particular site.
    token.
 3. **No security headers.** No CSP, no `X-Content-Type-Options`, no
    `Referrer-Policy`, no `Permissions-Policy`, no HSTS. Nothing in
-   `nuxt.config.ts` (`routeRules`/`nitro.headers`) or `netlify.toml` sets any.
+   `nuxt.config.ts` (`routeRules`/`nitro.headers`) sets any, and no Cloudflare
+   Transform Rule adds them.
    A CSP would be straightforward here — the only external origins are
    `fonts.googleapis.com` and `fonts.gstatic.com` — and would harden the one
    `innerHTML` sink.

@@ -35,10 +35,10 @@ Everything lives in [`data/cv.ts`](data/cv.ts): profile, skills, experience,
 projects, education, references, social links, SEO strings and the boot sequence
 itself. No component needs touching to change the text.
 
-The content is taken from `CV_RAJDEEP.pdf`, which is also served as
-`public/resume.pdf` behind the Résumé link. One thing still needs a decision:
-`profile.yearsExperience` is `4`, while the CV dates run from September 2021.
-Bump it when you want the two to agree.
+The CV is served as `public/resume.pdf` behind the Résumé link. Update that
+file when the CV changes.
+
+`profile.yearsExperience` is `4`; that figure is deliberate.
 
 The canonical URL and all Open Graph tags point at `https://rdsarkar.com`.
 
@@ -95,7 +95,8 @@ The site is a standard Nitro build, so any of these work:
 - **Any Node host** (VPS, Render, Fly, Railway, Coolify). `npm run build`, then
   `node .output/server/index.mjs`, with a reverse proxy in front on port 3000.
   Keeps the contact endpoint working.
-- **Netlify** — `netlify.toml` is included and Nitro writes the Netlify output.
+- **Netlify** — Nitro has a `netlify` preset; add a `netlify.toml` with
+  `publish = "dist"` to use it.
 - **Static hosting** (GitHub Pages, S3, Cloudflare Pages, plain Nginx) — run
   `npm run generate` and upload `.output/public`. There is no server in this
   mode, so `/api/hire` will not exist and the form falls back to `mailto:`.

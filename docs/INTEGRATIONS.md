@@ -151,14 +151,14 @@ on:
 | `public/og.png` | `seo.image` → OG and Twitter card tags | link preview image |
 | `public/favicon.svg` | `nuxt.config.ts` head link | tab icon |
 | `public/robots.txt` | crawlers | `Allow: /`, no `Sitemap:` directive |
-| `CV_RAJDEEP.pdf` | nothing in code | the source document the content was transcribed from; duplicated as `public/resume.pdf` |
 
 ## Hosting platform
 
-Not an application integration, but part of the surface. `netlify.toml` is
-committed, and Nitro auto-selects its `netlify` preset when `NETLIFY` is set in
-the environment. Which host the live `rdsarkar.com` actually uses is **not
-verified** from this repository. See [../DEPLOYMENT.md](../DEPLOYMENT.md).
+Not an application integration, but part of the surface. The site runs on
+**Cloudflare Workers**, deployed by Cloudflare's own Git integration watching
+`main`. Nitro selects the Cloudflare preset automatically because the builder
+sets `CF_PAGES`/`WORKERS_CI`. See [../DEPLOYMENT.md](../DEPLOYMENT.md) and
+[CI_CD.md](CI_CD.md).
 
 ## Adding an integration
 

@@ -66,13 +66,11 @@ app.vue                     root component: CRT overlay layers, title template
 nuxt.config.ts              modules, global <head>, runtimeConfig, ssr flag
 tailwind.config.js          palette, fonts, keyframes, content globs
 tsconfig.json               extends .nuxt/tsconfig.json
-netlify.toml                Netlify build config -- now inert, see docs/KNOWN_ISSUES.md C11b
 .github/workflows/
   ci.yml                    CI on every branch: typecheck + build, never deploys
                             (deployment is Cloudflare Pages' Git integration,
                              configured in their dashboard, not in this repo)
 .env.example                documented env var names, no values
-CV_RAJDEEP.pdf              source CV the content was taken from
 README.md                   author-facing quick start
 
 assets/css/main.css         Tailwind entry + CRT / caret / confetti / print CSS

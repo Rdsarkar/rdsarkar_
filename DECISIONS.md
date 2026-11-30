@@ -290,8 +290,9 @@ not housekeeping.
 ## 26. `node-server` as the default preset, with the host free to override
 
 **Observed.** No `nitro.preset` in `nuxt.config.ts`; a local build reports
-`"preset": "node-server"` in `.output/nitro.json`. `netlify.toml` declares
-`publish = "dist"`, which only matches the auto-detected `netlify` preset.
+`"preset": "node-server"` in `.output/nitro.json`. Inside Cloudflare's builder
+the provider is detected automatically and the Cloudflare preset is selected
+instead.
 
 **Consequence**: the same source deploys to a VPS, Netlify or static hosting
 with no code change — but the config looks wrong to anyone reading it locally
@@ -335,8 +336,7 @@ compiles into the worker.
   `CF_PAGES` is absent outside Cloudflare — so `npm run preview` and the
   README's instructions remain accurate. CI therefore proves the code compiles
   but does not build the artifact that actually ships.
-- `netlify.toml` is now inert. Left committed rather than removed unprompted;
-  logged as C11b in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- `netlify.toml` became inert and was deleted on 2026-11-30.
 - `NUXT_CONTACT_WEBHOOK_URL` must be set in the Cloudflare Pages project
   because it is read at runtime by the worker.
 
