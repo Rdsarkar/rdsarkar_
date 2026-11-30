@@ -255,9 +255,9 @@ looks wrong. Pinning `nitro: { preset: 'netlify' }` or a comment in
 
 ## C11b — `netlify.toml` is now inert but still committed
 
-As of 2026-11-30 the site deploys to **Cloudflare Pages** via
-`.github/workflows/deploy.yml`, not Netlify. `netlify.toml` is still in the
-repository declaring `publish = "dist"` and `NODE_VERSION = "20"`.
+As of 2026-11-30 the site deploys to **Cloudflare Pages** via Cloudflare's Git
+integration, not Netlify. `netlify.toml` is still in the repository declaring
+`publish = "dist"` and `NODE_VERSION = "20"`.
 
 It is harmless — only Netlify reads it — but it is now actively misleading to
 anyone orienting themselves from the config files, and it is the reason C11
@@ -266,6 +266,25 @@ without being asked. Delete it once the Cloudflare path is proven.
 
 Note the coincidence that kept this from being noticed: the Cloudflare preset
 *also* outputs to `dist/`, so `publish = "dist"` happens to be correct for both.
+
+## C11c — The deploy configuration is not version-controlled
+
+Deployment is Cloudflare Pages' Git integration, so the build command, the
+output directory, `NODE_VERSION`, the production branch and — critically — the
+**preview deployments: None** setting all live in the Cloudflare dashboard, not
+in this repository.
+
+Consequences:
+- Nothing in git records how production is built. A fresh clone gives no clue.
+- The branch policy ("only `main` deploys") cannot be reviewed in a diff, and
+  an accidental dashboard change is silent.
+- CI is **advisory, not a gate** — Cloudflare does not wait for the GitHub
+  Actions tick, so a push straight to `main` deploys even if CI would fail.
+
+Accepted deliberately ([../DECISIONS.md](../DECISIONS.md) decision 29) in
+exchange for an owner-maintainable setup with no API tokens. Mitigation: the
+exact settings are written down in [CI_CD.md](CI_CD.md) Part 3, so they can be
+re-created or audited by hand.
 
 ## C12 — Tailwind content glob points at a directory that does not exist
 
@@ -312,7 +331,7 @@ component.
 | `Job.location` in the terminal | rendered, but with one job the "most recent first" ordering logic is untested |
 | Test suite | none — see [../TESTING.md](../TESTING.md) |
 | Linting / formatting | no ESLint, no Prettier, no config, no script |
-| CI | **resolved 2026-11-30** — `.github/workflows/ci.yml` (all branches) and `deploy.yml` (main → Cloudflare Pages). See [CI_CD.md](CI_CD.md). Dependency scanning is still absent. |
+| CI | **resolved 2026-11-30** — `.github/workflows/ci.yml` runs typecheck + build on all branches. Deployment is Cloudflare Pages' Git integration. See [CI_CD.md](CI_CD.md). Dependency scanning is still absent. |
 
 ## Technical debt
 
@@ -328,9 +347,11 @@ component.
 2. **No linter**, so style consistency (currently very good) rests entirely on
    discipline. A future agent has no automated signal, and CI cannot gate on it.
 3. **Caret ranges in `package.json`** mean a fresh `npm install` can pull a
-   different minor Nuxt. *Partly resolved*: both workflows use `npm ci`, which
-   installs exactly what `package-lock.json` pins, so CI and production builds
-   are reproducible. Local `npm install` can still drift.
+   different minor Nuxt. *Partly resolved*: CI uses `npm ci`, which installs
+   exactly what `package-lock.json` pins. **Not resolved for production** —
+   Cloudflare's builder runs its own install step, so verify it uses `npm ci`
+   (it does when a lockfile is present, but this was **not verified** on your
+   account). Local `npm install` can still drift.
 4. **Hand-maintained parallel arrays**: `chips` (7 names) must be kept in step
    with `registry` (12 commands) by hand, and `help`'s "also:" line with the
    hidden set (B2). Three sources of truth for one command list.

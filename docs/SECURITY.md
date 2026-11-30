@@ -34,7 +34,7 @@ a feature of this site.
 | `POST /api/hire` | everyone, unauthenticated, unlimited |
 | `/resume.pdf`, `/og.png`, `/favicon.svg`, `/robots.txt` | everyone |
 | `NUXT_CONTACT_WEBHOOK_URL` | the server process only — it is under `runtimeConfig`, **not** `runtimeConfig.public`, so it is never serialised into the client payload |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions only, during a `main` deploy. Stored as GitHub secrets, masked in logs, never in the repository. See [CI_CD.md](CI_CD.md). |
+| Deployment credentials | **None are stored in this repository or in GitHub.** Cloudflare Pages deploys via its own GitHub App authorisation, so there is no API token to leak. See [CI_CD.md](CI_CD.md). |
 
 `robots.txt` is `User-agent: * / Allow: /`. Everything is intentionally public;
 this is a CV.
@@ -199,9 +199,9 @@ In priority order, for whoever picks this up:
 7. Enforce HTTPS and HSTS at the host. On Cloudflare these are free-tier
    toggles: **SSL/TLS → Edge Certificates → Always Use HTTPS**, and **Enable
    HSTS**. No code change — the cheapest item on this list.
-8. Scope the Cloudflare deploy secrets to a GitHub `production` environment
-   restricted to `main`, so a workflow run on any other branch cannot read
-   them. See [CI_CD.md](CI_CD.md), Guard 3.
+8. In Cloudflare, set **Branch control → Preview deployments: None** so only
+   `main` is ever built, and review the Pages project's GitHub App permissions
+   periodically. See [CI_CD.md](CI_CD.md).
 
 Any change here must also be reflected in [../API.md](../API.md) and
 [../AGENTS.md](../AGENTS.md) if it alters the contract.

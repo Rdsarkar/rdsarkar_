@@ -318,44 +318,67 @@ the logic testable whenever someone chooses to test it.
 
 **Observed.** Confirmed by the owner on 2026-11-30: domain at Hostinger,
 hosting on Cloudflare free tier, DNS for `rdsarkar.com` and
-`www.rdsarkar.com`. Implemented in `.github/workflows/deploy.yml`.
+`www.rdsarkar.com`.
 
-**Observed detail**: the build sets `NITRO_PRESET=cloudflare-pages` as a
-workflow environment variable rather than adding `nitro.preset` to
-`nuxt.config.ts`. Verified against nitropack 2.14: that preset outputs to
-`dist/` with `_worker.js/`, and `/api/hire` compiles into the worker.
+**Observed detail**: no preset is configured anywhere, and none is needed.
+Cloudflare's builder sets `CF_PAGES=1`; `std-env` reports the provider as
+`cloudflare_pages`; Nitro's `_resolve.mjs` falls back to the provider when no
+preset is named (`kebabCase(name) || provider`). Verified against nitropack
+2.14: the resulting build outputs `dist/` with `_worker.js/`, and `/api/hire`
+compiles into the worker.
 
 **Consequences**:
 - The contact endpoint keeps working — Cloudflare Pages runs the SSR worker, so
   this is *not* the static-hosting degradation described in
   [DEPLOYMENT.md](DEPLOYMENT.md).
-- Local `npm run build` still produces a `node-server` build, so `npm run
-  preview` and the README's instructions remain accurate.
+- Local `npm run build` and CI still produce a `node-server` build, because
+  `CF_PAGES` is absent outside Cloudflare — so `npm run preview` and the
+  README's instructions remain accurate. CI therefore proves the code compiles
+  but does not build the artifact that actually ships.
 - `netlify.toml` is now inert. Left committed rather than removed unprompted;
   logged as C11b in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
-- `NUXT_CONTACT_WEBHOOK_URL` must be set in the Cloudflare Pages project, not
-  as a GitHub secret, because it is read at runtime by the worker.
+- `NUXT_CONTACT_WEBHOOK_URL` must be set in the Cloudflare Pages project
+  because it is read at runtime by the worker.
 
 **Inferred rationale**: Cloudflare Pages is free, already in the owner's stack,
 and is the only free option among those considered that preserves the server
 endpoint.
 
-## 29. Deploy from GitHub Actions, not from Cloudflare's Git integration
+## 29. Deploy via Cloudflare's Git integration, not a GitHub Actions workflow
 
-**Observed.** `deploy.yml` uploads with `cloudflare/wrangler-action` and
-`pages deploy dist --branch=main`. [docs/CI_CD.md](docs/CI_CD.md) instructs
-creating the Pages project as **Direct Upload**.
+**Observed.** `.github/workflows/ci.yml` is the only workflow in the repository.
+Deployment is configured in the Cloudflare dashboard.
 
-**Rationale (stated requirement, not inferred):** the owner requires that only
-`main` ever reaches production, with other branches left untouched. Cloudflare's
-Git integration builds *every* branch as a preview deployment and would bypass
-the workflow files entirely. Direct Upload makes GitHub Actions the single
-gatekeeper, enforced by four independent guards documented in
-[docs/CI_CD.md](docs/CI_CD.md).
+**History**: a `.github/workflows/deploy.yml` using
+`cloudflare/wrangler-action` was written on 2026-11-30 and removed the same day,
+before ever running. Both approaches were implemented far enough to compare.
 
-**Consequence**: Cloudflare's own build minutes are unused (GitHub builds,
-wrangler only uploads), so the free tier's 500-builds/month limit does not
-apply. The cost is that the Cloudflare dashboard shows no repository link.
+**Rationale (owner's decision, stated):** the owner already understood and
+preferred Cloudflare's Git integration. Weighed against a GitHub Actions deploy:
+
+| | Git integration (chosen) | Actions + wrangler (rejected) |
+| --- | --- | --- |
+| Secrets to manage | none | API token + account ID |
+| Who builds | Cloudflare | GitHub |
+| Branch control | one dashboard setting | four in-repo guards |
+| Owner's familiarity | high | none |
+
+The deciding factor was maintainability by the owner, not capability.
+
+**Critical constraint**: the two are mutually exclusive. Running both means two
+builds racing on every push to `main`. [AGENTS.md](AGENTS.md) rule 19 forbids
+re-adding a deploy workflow for this reason.
+
+**Consequences**:
+- Only `main` deploys, enforced by **Settings → Builds & deployments → Branch
+  control**: production branch `main`, preview deployments **None**. This is a
+  dashboard setting, so it is *not* version-controlled and not visible in the
+  repository — a real downside of this choice.
+- Cloudflare's free tier allows 500 builds/month; with previews off, only
+  `main` consumes them.
+- **CI is advisory, not a gate.** Cloudflare does not wait for the GitHub
+  Actions tick, so a push straight to `main` deploys even if CI would fail.
+  Branch-then-merge is what makes CI protective.
 
 ---
 

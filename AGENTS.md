@@ -89,8 +89,8 @@ Start with [PROJECT.md](PROJECT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
     ```
     There is no linter and no test runner configured. Do not claim you ran one.
     These same two checks run in CI (`.github/workflows/ci.yml`) on every
-    branch, and again in `deploy.yml` before any production deploy. If you
-    change either workflow, verify the YAML parses before reporting done.
+    branch. If you change that workflow, verify the YAML parses before
+    reporting done.
 17. **Verify behaviour in the browser** for anything touching the typewriter,
     boot sequence, focus handling or print styles — these are not covered by
     types. `npm run dev` serves on <http://localhost:3000>.
@@ -100,13 +100,12 @@ Start with [PROJECT.md](PROJECT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 ### Hard limits
 
 19. **Never commit, push, tag, or deploy without explicit authorization.**
-    Note that **pushing to `main` deploys to production automatically** via
-    `.github/workflows/deploy.yml`. Treat a push to `main` as a deploy, and get
-    authorization for it as such. Never run `wrangler`, never touch the
-    Cloudflare dashboard, and never modify the deploy workflow's guards
-    (`on.push.branches`, the `if` condition, or `--branch=main`) without being
-    asked to — they are what keep non-main branches out of production. See
-    [docs/CI_CD.md](docs/CI_CD.md).
+    Note that **pushing to `main` deploys to production automatically** —
+    Cloudflare Pages' Git integration watches `main` and rebuilds the site. Treat
+    a push to `main` as a deploy, and get authorization for it as such. Never
+    touch the Cloudflare dashboard, and **never add a GitHub Actions deploy
+    workflow** — Cloudflare is already deploying, so a second deployer would
+    mean two builds racing on every push. See [docs/CI_CD.md](docs/CI_CD.md).
 20. **Never put personal contact details into a third-party service.** The
     referees' phone numbers and email addresses are deliberately absent from
     this repository; do not add them (see `data/cv.ts` comment above
@@ -130,4 +129,4 @@ Start with [PROJECT.md](PROJECT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 | colours, fonts, animations | `tailwind.config.js` + `assets/css/main.css` |
 | meta tags, JSON-LD | `pages/index.vue` (per-page) and `nuxt.config.ts` (global `head`) |
 | CI checks | `.github/workflows/ci.yml` |
-| the production deploy | `.github/workflows/deploy.yml` (see [docs/CI_CD.md](docs/CI_CD.md)) |
+| the production deploy | not in this repo — Cloudflare Pages Git integration, see [docs/CI_CD.md](docs/CI_CD.md) |

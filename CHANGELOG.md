@@ -35,15 +35,16 @@ derived from reading the code, not a record of incremental changes.
   - `.github/workflows/ci.yml` — runs `npm ci`, `npm run typecheck` and
     `npm run build` on **every branch** and every pull request, then asserts
     the build output exists. Never deploys.
-  - `.github/workflows/deploy.yml` — on pushes to **`main` only**, builds with
-    `NITRO_PRESET=cloudflare-pages` and deploys to Cloudflare Pages with
-    `wrangler pages deploy dist --branch=main`. Four independent guards keep
-    non-`main` branches out of production.
-  - `docs/CI_CD.md` — step-by-step setup (Cloudflare API token, Direct Upload
-    project, GitHub secrets, Hostinger → Cloudflare nameservers, apex + `www`
-    custom domains, the `www` → apex redirect, the runtime webhook variable),
-    a line-by-line explanation of both workflows, daily usage, rollback,
+  - `docs/CI_CD.md` — step-by-step setup (connecting the repo to Cloudflare
+    Pages, build settings, branch control, Hostinger → Cloudflare nameservers,
+    apex + `www` custom domains, the `www` → apex redirect, the runtime webhook
+    variable), a line-by-line explanation of `ci.yml`, daily usage, rollback,
     repo-specific gotchas and a troubleshooting table.
+  - Deployment itself is **Cloudflare Pages' Git integration**, configured in
+    the Cloudflare dashboard rather than in this repository. A
+    `.github/workflows/deploy.yml` using `wrangler` was written and removed the
+    same day, before ever running — the two approaches are mutually exclusive
+    and the owner chose the one they already maintain. See `DECISIONS.md` 29.
 - Documentation set: `AGENTS.md`, `PROJECT.md`, `ARCHITECTURE.md`,
   `CONVENTIONS.md`, `DATABASE.md`, `API.md`, `TESTING.md`, `ENVIRONMENT.md`,
   `DEPLOYMENT.md`, `DECISIONS.md`, this file, and `docs/` containing
@@ -57,7 +58,8 @@ derived from reading the code, not a record of incremental changes.
   now exists and that the host is confirmed as Cloudflare Pages. No application
   code was modified.
 - `AGENTS.md` rule 19 now states that **pushing to `main` deploys to
-  production**, and forbids weakening the deploy workflow's branch guards.
+  production** via Cloudflare, and forbids adding a GitHub Actions deploy
+  workflow alongside it.
 
 ### Fixed
 - Nothing. Issues found during the documentation review are catalogued in

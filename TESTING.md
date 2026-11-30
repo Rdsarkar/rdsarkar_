@@ -38,8 +38,12 @@ does not cover runtime behaviour, timing, focus, or CSS.
 
 `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck` and
 `npm run build` on **every branch** and every pull request, then asserts the
-build output exists. `.github/workflows/deploy.yml` repeats them before any
-production deploy, so a build that fails typecheck can never go live.
+build output exists.
+
+Deployment is separate: Cloudflare Pages' Git integration builds `main` itself.
+Note the consequence — **CI is advisory, not a gate.** Cloudflare does not wait
+for the green tick, so a push straight to `main` deploys even if CI would fail.
+Working on a branch and merging after the tick is what makes CI protective.
 
 CI catches type errors, syntax errors, broken imports and build failures. It
 cannot catch a broken Tab completion, a modal that will not close, or a

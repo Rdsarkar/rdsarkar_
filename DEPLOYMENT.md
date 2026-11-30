@@ -7,8 +7,10 @@ Target: `https://rdsarkar.com` (the canonical URL hard-coded in `data/cv.ts` →
 Hostinger and DNS for `rdsarkar.com` and `www.rdsarkar.com`. Confirmed by the
 owner on 2026-11-30.
 
-Deployment is automated: pushing to `main` builds and deploys via
-`.github/workflows/deploy.yml`. **Full setup and explanation:
+Deployment is automated by **Cloudflare Pages' Git integration**: Cloudflare
+watches the repo and rebuilds whenever `main` changes. There is no deploy
+workflow in this repository, by design — see
+[DECISIONS.md](DECISIONS.md) decision 29. **Full setup and explanation:
 [docs/CI_CD.md](docs/CI_CD.md)** — read that first; this document covers the
 build itself and the manual alternatives.
 
@@ -54,20 +56,26 @@ set) it switches to the `netlify` preset automatically and writes `dist/` plus
 ```
 push to main
    │
-   ▼
-.github/workflows/deploy.yml
-   npm ci → typecheck → NITRO_PRESET=cloudflare-pages npm run build
+   ├──▶ GitHub Actions ci.yml    typecheck + build  (checks only)
    │
-   ▼  wrangler pages deploy dist --branch=main
-Cloudflare Pages → rdsarkar.com
+   └──▶ Cloudflare Pages          npm ci → npm run build
+            │
+            ▼
+        rdsarkar.com
 ```
 
-The Cloudflare build writes **`dist/`** (not `.output/`), containing
-`_worker.js/` — which includes the `/api/hire` endpoint, so the contact form
-keeps working. Verified against nitropack 2.14 on 2026-11-30.
+The two run independently. **Cloudflare does not wait for CI**, so a push
+straight to `main` deploys regardless of the tick — work on a branch and merge
+after it goes green if you want CI to protect you.
 
-Branch policy, the four guards that keep non-`main` branches out of production,
-secrets, DNS and the `www` redirect are all documented in
+Cloudflare's builder sets `CF_PAGES=1`; `std-env` reports the provider as
+`cloudflare_pages`, and Nitro's preset resolver falls back to it when no preset
+is named (`_resolve.mjs`: `kebabCase(name) || provider`). So **no `NITRO_PRESET`
+is needed** — Nuxt produces a Cloudflare Worker automatically, writing
+**`dist/`** (not `.output/`) with `_worker.js/` containing `/api/hire`. The
+contact form keeps working. Verified against nitropack 2.14 on 2026-11-30.
+
+Build settings, branch control, DNS and the `www` redirect are documented in
 [docs/CI_CD.md](docs/CI_CD.md).
 
 ## Hosting options

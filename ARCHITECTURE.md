@@ -69,7 +69,8 @@ tsconfig.json               extends .nuxt/tsconfig.json
 netlify.toml                Netlify build config -- now inert, see docs/KNOWN_ISSUES.md C11b
 .github/workflows/
   ci.yml                    CI on every branch: typecheck + build, never deploys
-  deploy.yml                production deploy, `main` only -> Cloudflare Pages
+                            (deployment is Cloudflare Pages' Git integration,
+                             configured in their dashboard, not in this repo)
 .env.example                documented env var names, no values
 CV_RAJDEEP.pdf              source CV the content was taken from
 README.md                   author-facing quick start
