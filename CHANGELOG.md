@@ -36,13 +36,17 @@ derived from reading the code, not a record of incremental changes.
     `npm run build` on **every branch** and every pull request, then asserts
     the build output exists. Never deploys.
   - `docs/NEW_PROJECT_SETUP.md` — a portable checklist for setting up CI/CD on
-    a *different* project: the CI-lives-in-the-repo / CD-lives-in-the-host
-    split, the three questions every host asks, build settings per framework,
-    the JavaScript/WebAssembly-only limitation of Cloudflare Workers and what
-    to use instead, a **Go section** (a complete `setup-go` CI workflow, plus
-    the three CD paths — Hugo static output, Go compiled to WASM, and a normal
-    `net/http` server on another host with Cloudflare proxying in front), and a
-    troubleshooting table.
+    a *different* project, split into **Shared concepts**, **Part A —
+    Frontend**, **Part B — Backend** and **Part C — Both**, with a routing
+    table at the top. Shared: the CI-lives-in-the-repo / CD-lives-in-the-host
+    split and the three questions every host asks. Part A: copying `ci.yml`,
+    Cloudflare Pages setup, build settings per framework. Part B: the
+    JavaScript/WebAssembly-only limit of Workers, a complete `setup-go` CI
+    workflow, and three CD paths for Go — Hugo static output, Go compiled to
+    WASM, and a normal `net/http` server on another host with Cloudflare
+    proxying in front of it. Part C: writing the dashboard settings down, the
+    checklist, the daily branch workflow and troubleshooting tables grouped by
+    frontend/backend.
   - `docs/CI_CD.md` — step-by-step setup (connecting the repo to Cloudflare
     Pages, build settings, branch control, Hostinger → Cloudflare nameservers,
     apex + `www` custom domains, the `www` → apex redirect, the runtime webhook
