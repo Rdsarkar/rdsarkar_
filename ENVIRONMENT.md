@@ -50,7 +50,7 @@ SMTP credential, no analytics ID, no secret of any kind in this codebase.
 | `netlify.toml` | `command = "npm run build"`, `publish = "dist"`, `NODE_VERSION = "20"` |
 | `.env.example` | the one variable name, no value |
 | `.github/workflows/ci.yml` | CI on every branch: `npm ci`, `typecheck`, `build`, output assertion. The only workflow — deployment is configured in the Cloudflare dashboard, not in this repo |
-| `.gitignore` | `node_modules`, `.nuxt`, `.output`, `.nitro`, `.cache`, `dist`, `.env`, `.env.*` (with `!.env.example`), `*.log`, `.vercel`, `.netlify`, `.DS_Store` |
+| `.gitignore` | `node_modules`, `.nuxt`, `.output`, `.nitro`, `.cache`, `dist`, `.env`, `.env.*` (with `!.env.example`), `*.log`, `.vercel`, `.netlify`, `.wrangler`, `.DS_Store` |
 
 ## Development environment setup
 

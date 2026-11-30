@@ -52,6 +52,11 @@ derived from reading the code, not a record of incremental changes.
   `KNOWN_ISSUES.md`, plus root pointer files for the five `docs/` documents
   (2026-11-30). No application code was modified.
 
+### Fixed
+- `.gitignore` now excludes `.wrangler/`, which the Cloudflare build generates
+  at the repository root. Without it, `git status` offered to commit build
+  output. `ENVIRONMENT.md` updated to match.
+
 ### Changed
 - `DEPLOYMENT.md`, `TESTING.md`, `AGENTS.md`, `DECISIONS.md`,
   `docs/SECURITY.md` and `docs/KNOWN_ISSUES.md` updated to reflect that CI/CD
