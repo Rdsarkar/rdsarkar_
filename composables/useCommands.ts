@@ -258,7 +258,13 @@ export function useCommands() {
   const registry: CommandSpec[] = [
     { name: 'whoami', description: 'who is this guy', run: whoami },
     { name: 'skills', description: 'the Skills struct', run: skillsCmd },
-    { name: 'experience', description: '4 years, 3 roles', aliases: ['exp', 'work'], run: experienceCmd },
+    {
+      name: 'experience',
+      // Derived, so it can never drift from the data again.
+      description: `${profile.yearsExperience} years, ${experience.length} ${experience.length === 1 ? 'role' : 'roles'}`,
+      aliases: ['exp', 'work'],
+      run: experienceCmd,
+    },
     { name: 'projects', description: 'things I shipped', aliases: ['proj'], run: projectsCmd },
     { name: 'contact', description: 'how to reach me', aliases: ['email'], run: contactCmd },
     { name: 'help', description: 'list commands', aliases: ['?', 'man'], run: () => helpCmd(registry) },

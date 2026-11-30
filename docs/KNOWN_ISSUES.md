@@ -9,7 +9,20 @@ content · **C** = technical debt, cosmetic, or latent.
 
 ---
 
-## A1 — Stale `yearsExperience`: says 4, the dates say 5
+## ~~A1~~ — RESOLVED 2026-11-30 — owner confirmed the figure is 4
+
+**Owner's decision: `yearsExperience` stays `4`.** The figure is deliberate and
+no longer treated as a defect. `profile.summary` and `seo.description` already
+spell out "four years", so all six places agree.
+
+One thing to be aware of rather than fix: `experience[0].period` reads
+"September 2021 — Present", so a reader doing the arithmetic lands on a larger
+number. That is a presentation choice for the owner, not an inconsistency in
+the code.
+
+The related half of this finding, B1, **is** fixed — see below.
+
+### Original finding
 
 `data/cv.ts:44` — `yearsExperience: 4`, while `experience[0].period` is
 `'September 2021 — Present'`. As of November 2026 that is **five years**, not
@@ -25,7 +38,7 @@ around it has been written to match:
 | `composables/useCommands.ts:30` | `4 years experience · Dhaka` |
 | `composables/useCommands.ts:204, 208` | `role · Golang Engineer (4y)`, `uptime · 1460 days of backend` |
 | `data/cv.ts:50` and `seo.description` | the words **"four years"**, written out in prose |
-| `composables/useCommands.ts:261` | the `experience` command's description, `'4 years, 3 roles'` |
+| `composables/useCommands.ts` | ~~the `experience` command's description~~ — now derived, see B1 |
 
 Bumping the number alone leaves "four years" in the summary and the SEO
 description contradicting it. All five need to move together. The existing
@@ -87,7 +100,19 @@ much as a consequence of the chosen trade-off; recorded in
 
 ---
 
-## B1 — `experience` command description says "3 roles"; there is 1
+## ~~B1~~ — FIXED 2026-11-30 — the description is now derived from the data
+
+**Resolved.** The hard-coded `'4 years, 3 roles'` is gone. The description is
+now computed:
+
+```ts
+description: `${profile.yearsExperience} years, ${experience.length} ${experience.length === 1 ? 'role' : 'roles'}`
+```
+
+It renders as **"4 years, 1 role"** and pluralises itself, so it can never drift
+from `data/cv.ts` again. Add a second job and it updates on its own.
+
+### Original finding
 
 `composables/useCommands.ts:261`:
 ```ts
@@ -424,7 +449,8 @@ These are consequences of deliberate choices, not mistakes. Recorded so nobody
 1. ~~A2 — wrap the webhook call~~ **done 2026-11-30**
 2. ~~A3 — rate-limit `/api/hire`~~ **done 2026-11-30** (in-memory; add a
    Cloudflare WAF rule for durable protection)
-3. A1 + B1 — resolve the years/roles inconsistency **with the owner**
+3. ~~A1 + B1 — resolve the years/roles inconsistency~~ **done 2026-11-30**
+   (owner confirmed 4; the roles count is now derived)
 4. B3 — fix the `body` font-family
 5. C1 — either finish deep-linking or delete the dead ref
 6. B2, B4 — derive the hand-written strings from data

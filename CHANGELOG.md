@@ -53,6 +53,12 @@ derived from reading the code, not a record of incremental changes.
   (2026-11-30). No application code was modified.
 
 ### Changed
+- The `experience` command's description is now derived from `data/cv.ts`
+  (`${profile.yearsExperience} years, ${experience.length} role(s)`, with
+  pluralisation) instead of the hard-coded `'4 years, 3 roles'`, which claimed
+  three roles when the CV lists one. Renders as "4 years, 1 role" and cannot
+  drift again. Closes `docs/KNOWN_ISSUES.md` B1; A1 resolved as an owner
+  decision to keep the figure at 4.
 - `.github/workflows/ci.yml` is now **portable**: it can be copied into any
   npm project unchanged. `typecheck` and `build` run with `--if-present` so a
   missing script is skipped rather than failed; npm caching is enabled only
