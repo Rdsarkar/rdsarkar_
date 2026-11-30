@@ -120,6 +120,7 @@ Root:
 | [docs/SECURITY.md](docs/SECURITY.md) | Security posture and limitations |
 | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Bugs, debt, unverified areas |
 | [docs/CI_CD.md](docs/CI_CD.md) | GitHub Actions workflows, Cloudflare Pages, branch policy |
+| [docs/NEW_PROJECT_SETUP.md](docs/NEW_PROJECT_SETUP.md) | Portable CI/CD checklist for other projects |
 
 The five `docs/` files also have one-line pointer stubs at the root
 (`/SECURITY.md`, `/BUSINESS_LOGIC.md`, `/USER_FLOWS.md`, `/INTEGRATIONS.md`,

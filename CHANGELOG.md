@@ -35,6 +35,11 @@ derived from reading the code, not a record of incremental changes.
   - `.github/workflows/ci.yml` — runs `npm ci`, `npm run typecheck` and
     `npm run build` on **every branch** and every pull request, then asserts
     the build output exists. Never deploys.
+  - `docs/NEW_PROJECT_SETUP.md` — a portable checklist for setting up CI/CD on
+    a *different* project: the CI-lives-in-the-repo / CD-lives-in-the-host
+    split, the three questions every host asks, build settings per framework,
+    the JavaScript-only limitation of Cloudflare Workers and what to use
+    instead, and a troubleshooting table.
   - `docs/CI_CD.md` — step-by-step setup (connecting the repo to Cloudflare
     Pages, build settings, branch control, Hostinger → Cloudflare nameservers,
     apex + `www` custom domains, the `www` → apex redirect, the runtime webhook

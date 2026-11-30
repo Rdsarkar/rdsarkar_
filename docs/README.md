@@ -10,6 +10,7 @@ Detailed documentation. The main project documents live in the repository root.
 | [SECURITY.md](SECURITY.md) | Access control, validation, XSS posture, data protection, known limitations, recommendations |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Bugs, incomplete functionality, technical debt, unverified areas |
 | [CI_CD.md](CI_CD.md) | GitHub Actions workflows, branch policy, Cloudflare Pages setup, DNS, troubleshooting |
+| [NEW_PROJECT_SETUP.md](NEW_PROJECT_SETUP.md) | Portable checklist for setting up CI/CD on a **different** project |
 
 Root documents: [AGENTS.md](../AGENTS.md) · [PROJECT.md](../PROJECT.md) ·
 [ARCHITECTURE.md](../ARCHITECTURE.md) · [CONVENTIONS.md](../CONVENTIONS.md) ·
