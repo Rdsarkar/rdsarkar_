@@ -3,6 +3,10 @@
 A portable checklist for setting up CI and CD on a project that is **not** this
 one. Written to be read on its own, without the conversation it came from.
 
+**In a hurry? Read [QUICK_SETUP.md](QUICK_SETUP.md) instead** — one page, just
+the steps. This file is the reference version, with the reasons and the edge
+cases.
+
 For this project's actual setup, see [CI_CD.md](CI_CD.md).
 
 **The guide is in three parts:**

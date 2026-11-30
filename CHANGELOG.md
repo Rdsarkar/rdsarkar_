@@ -35,6 +35,9 @@ derived from reading the code, not a record of incremental changes.
   - `.github/workflows/ci.yml` — runs `npm ci`, `npm run typecheck` and
     `npm run build` on **every branch** and every pull request, then asserts
     the build output exists. Never deploys.
+  - `docs/QUICK_SETUP.md` — a one-page version of the below: answer "can
+    Cloudflare run my code?", then follow either the FRONTEND or BACKEND steps.
+    Steps only, no reasoning, for use while actually setting a project up.
   - `docs/NEW_PROJECT_SETUP.md` — a portable checklist for setting up CI/CD on
     a *different* project, split into **Shared concepts**, **Part A —
     Frontend**, **Part B — Backend** and **Part C — Both**, with a routing
