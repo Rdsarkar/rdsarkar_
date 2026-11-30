@@ -121,7 +121,9 @@ equivalent.**
 
 | Mechanism | Where |
 | --- | --- |
-| Server-side validation with length bounds | `server/api/hire.post.ts:23-30` |
+| Per-IP rate limiting, 3/60s, before body parsing | `server/api/hire.post.ts` — `isRateLimited()` |
+| Webhook failure caught, submission preserved | `server/api/hire.post.ts` — `try/catch` around `$fetch` |
+| Server-side validation with length bounds | `server/api/hire.post.ts` |
 | Method-scoped routing (`POST` only) | `hire.post.ts` filename convention |
 | Secret kept server-only (non-public `runtimeConfig`) | `nuxt.config.ts:21-25` |
 | Escaped-by-default rendering, no `v-html` | all components |
@@ -135,12 +137,19 @@ equivalent.**
 
 Ordered by how much they matter for this particular site.
 
-1. **No rate limiting or abuse protection on `POST /api/hire`.** No throttle, no
-   CAPTCHA, no honeypot field, no proof-of-work, no origin check. Anyone can
-   `curl` it in a loop. Consequences: webhook spam (and, on Slack-style
-   webhooks, your own rate limits tripping), unbounded log growth, and a cheap
-   way to annoy the owner. The payload is capped at ~4.4 KB per request, so it
-   is not a memory risk. **This is the single most worthwhile fix.**
+1. **Rate limiting is in place but not durable.** *Added 2026-11-30:* 3
+   submissions per IP per 60 seconds, counted before the body is read,
+   returning 429 with `retry-after`. See [../API.md](../API.md).
+
+   The limiter is an in-memory `Map` inside the handler module. On Cloudflare
+   Workers each isolate keeps its own copy and loses it on cold start, so it
+   does **not** stop a distributed flood or a patient attacker. It stops the
+   naive case at zero cost and with no binding.
+
+   For durable protection add a **Cloudflare WAF rate limiting rule** on the
+   `/api/hire` path — free tier includes one rule, it runs at the edge before
+   the Worker is invoked, and it is not fooled by cold starts. There is still
+   no CAPTCHA, honeypot field or origin check.
 2. **No CSRF protection**, and none of the usual mitigations (no `Origin` /
    `Referer` check, no token, no `SameSite` cookie since there are no cookies).
    Impact is low because the endpoint is unauthenticated and performs no action
@@ -153,11 +162,11 @@ Ordered by how much they matter for this particular site.
    A CSP would be straightforward here — the only external origins are
    `fonts.googleapis.com` and `fonts.gstatic.com` — and would harden the one
    `innerHTML` sink.
-4. **Webhook failures lose the submission and leak a 500.** If the outbound
-   `$fetch` rejects, the error is uncaught: the visitor sees a failure and the
-   message is gone, because the `console.info` fallback is in the `else`
-   branch. Wrapping the forward in `try/catch` and logging on failure would
-   make the endpoint lossless.
+4. ~~**Webhook failures lose the submission and leak a 500.**~~ **Fixed
+   2026-11-30.** The outbound `$fetch` is wrapped in `try/catch`; on failure
+   the submission is written to the log via `console.error` and the client
+   still receives 200. Verified against a running build with an unreachable
+   webhook. The submission still lands only in the log, so see limitation 5.
 5. **Visitor PII in server logs** when no webhook is set (see Data protection).
    Default-on for anyone who deploys this without reading the config.
 6. **No outbound URL validation on the webhook.** `$fetch` is called with
@@ -183,10 +192,10 @@ Ordered by how much they matter for this particular site.
 
 In priority order, for whoever picks this up:
 
-1. Rate-limit `/api/hire` (per-IP token bucket in Nitro middleware, or the
-   host's own WAF/edge rules) and add a honeypot field.
-2. Wrap the webhook `$fetch` in `try/catch`; log on failure so nothing is lost,
-   and still return `{ ok: true }` to the visitor.
+1. ~~Rate-limit `/api/hire`~~ — **done** (in-memory, 3/60s). Next step: add a
+   **Cloudflare WAF rate limiting rule** on `/api/hire` for durable, edge-level
+   protection, and consider a honeypot field.
+2. ~~Wrap the webhook `$fetch` in `try/catch`~~ — **done**.
 3. Add security headers via `routeRules` in `nuxt.config.ts`, starting with a
    CSP that allows `'self'` plus the two Google Fonts origins.
 4. Decide deliberately about submission logging: either configure a webhook so

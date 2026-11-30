@@ -32,7 +32,17 @@ description contradicting it. All five need to move together. The existing
 [README.md](../README.md) already flags this as an open decision for the owner —
 it is the author's call how to count, so **ask before changing it**.
 
-## A2 — A failing webhook loses the submission and 500s
+## ~~A2~~ — FIXED 2026-11-30 — a failing webhook no longer loses the submission
+
+**Resolved.** The outbound `$fetch` is now wrapped in `try/catch`. On failure
+the submission is written to the log via
+`console.error('[hire] webhook delivery failed, submission kept in the log', …)`
+and the client still receives 200. Verified against a running build pointed at
+an unreachable webhook: HTTP 200, full payload in the log.
+
+The original finding is kept below for context.
+
+### Original finding
 
 `server/api/hire.post.ts:35-45`. The outbound `await $fetch(webhook, …)` has no
 `try/catch`. If the webhook is down, rate-limited, or rejects the payload shape:
@@ -50,11 +60,19 @@ Related: Discord webhooks expect `content`, not `text`, so pointing
 `NUXT_CONTACT_WEBHOOK_URL` at Discord will likely 400 and hit exactly this path
 — see [INTEGRATIONS.md](INTEGRATIONS.md).
 
-## A3 — No rate limiting on the only write endpoint
+## ~~A3~~ — PARTLY FIXED 2026-11-30 — rate limiting added
 
-`POST /api/hire` is public, unauthenticated and unthrottled. No CAPTCHA, no
-honeypot, no origin check. Documented in full, with mitigations, in
-[SECURITY.md](SECURITY.md) (limitation 1).
+**Resolved for the naive case.** `POST /api/hire` now allows **3 submissions
+per IP per 60 seconds**, counted before the body is read, returning 429 with a
+`retry-after: 60` header. Verified against a running build: attempts 1–3
+returned 200, attempts 4–5 returned 429.
+
+**Still open:** the limiter is an in-memory `Map`, so on Cloudflare Workers each
+isolate holds its own copy and loses it on cold start. It does not stop a
+distributed flood. The durable fix is a **Cloudflare WAF rate limiting rule** on
+`/api/hire` (free tier includes one), which runs at the edge before the Worker
+is invoked. There is still no CAPTCHA, honeypot or origin check. See
+[SECURITY.md](SECURITY.md) limitation 1.
 
 ## A4 — One frame of the wrong view for returning GUI visitors
 
@@ -403,11 +421,13 @@ These are consequences of deliberate choices, not mistakes. Recorded so nobody
 
 ## Suggested priority
 
-1. A2 — wrap the webhook call (data loss, one-line fix)
-2. A3 — rate-limit `/api/hire`
+1. ~~A2 — wrap the webhook call~~ **done 2026-11-30**
+2. ~~A3 — rate-limit `/api/hire`~~ **done 2026-11-30** (in-memory; add a
+   Cloudflare WAF rule for durable protection)
 3. A1 + B1 — resolve the years/roles inconsistency **with the owner**
 4. B3 — fix the `body` font-family
 5. C1 — either finish deep-linking or delete the dead ref
 6. B2, B4 — derive the hand-written strings from data
-7. Add unit tests for the pure functions (`resolve`, `complete`, validation)
+7. Add unit tests for the pure functions (`resolve`, `complete`, validation,
+   and now the rate limiter)
 8. The rest, opportunistically

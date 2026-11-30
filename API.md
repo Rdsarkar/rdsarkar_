@@ -23,7 +23,7 @@ Receives the `sudo hire rajdeep` contact form.
 
 **Source**: `server/api/hire.post.ts`
 **Called from**: `components/HireModal.vue:41` — `$fetch('/api/hire', { method: 'POST', body: form.value })`
-**Authentication**: none. Public and unauthenticated.
+**Authentication**: none. Public and unauthenticated, but **rate limited**.
 
 ### Request
 
@@ -63,6 +63,32 @@ that the request did not throw, so this is cosmetic — but do not treat
 `status: 201` as the HTTP status. Logged in
 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
+### Rate limiting
+
+**3 submissions per IP address per 60 seconds.** Every attempt counts, valid or
+not, and the check runs *before* the body is read.
+
+The client address comes from `CF-Connecting-IP` (set by Cloudflare), falling
+back to `X-Forwarded-For`, then the literal `'unknown'`.
+
+Exceeding it returns HTTP **429** with a `retry-after: 60` header:
+
+```json
+{
+  "error": true,
+  "url": "/api/hire",
+  "statusCode": 429,
+  "statusMessage": "Too many submissions",
+  "message": "Too many submissions"
+}
+```
+
+The limiter is an in-memory `Map` in the handler module. **It is not durable**:
+each Worker isolate holds its own copy and loses it on cold start, so a
+distributed flood can still get through. It stops the naive case at zero cost
+and with no binding. Cloudflare WAF rate limiting is the durable answer — see
+[docs/SECURITY.md](docs/SECURITY.md).
+
 ### Response — validation failure
 
 HTTP **422**, thrown via `createError({ statusCode: 422, statusMessage: 'Invalid submission' })`.
@@ -84,9 +110,12 @@ link.
 ### Response — webhook failure
 
 If `NUXT_CONTACT_WEBHOOK_URL` is set and the outbound `$fetch` rejects, the
-error propagates uncaught and Nitro returns a **500**. The submission is lost —
-it is not logged as a fallback. See
-[docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+error is caught: the submission is written to the server log with
+`console.error('[hire] webhook delivery failed, submission kept in the log', …)`
+and the client still receives **200** `{ ok: true, status: 201 }`.
+
+An enquiry is therefore never lost because the webhook was down. Verified
+against a running build with an unreachable webhook URL.
 
 ### Side effects
 
@@ -95,7 +124,8 @@ Branching on `useRuntimeConfig(event).contactWebhookUrl`:
 | Configured | Behaviour |
 | --- | --- |
 | empty (default) | `console.info('[hire] submission received', payload)` — server log only, nothing stored or delivered |
-| set | `await $fetch(webhook, { method: 'POST', body: { text, ...payload } })` |
+| set, reachable | `await $fetch(webhook, { method: 'POST', body: { text, ...payload } })` |
+| set, failing | caught; `console.error(…)` with the full payload, client still gets 200 |
 
 The forwarded body is the validated payload plus a pre-formatted `text` field,
 shaped for Slack-style incoming webhooks:
@@ -127,7 +157,7 @@ validation is authoritative; keep the two in step if you change either.
 
 | Method | Path | Auth | Source | Notes |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/hire` | none | `server/api/hire.post.ts` | the only endpoint |
+| `POST` | `/api/hire` | none | `server/api/hire.post.ts` | the only endpoint; 3/min per IP |
 | `GET` | `/` | none | `pages/index.vue` | SSR page |
 | `GET` | `/resume.pdf`, `/og.png`, `/favicon.svg`, `/robots.txt` | none | `public/` | static files |
 
@@ -136,6 +166,8 @@ returns a 404 — the `.post.ts` suffix scopes the handler to `POST`.
 
 ## Validation and error conventions
 
+- Throttle before parsing: the rate-limit check runs before `readBody`, so a
+  flood is rejected without reading its payload.
 - Validate on the server regardless of client checks.
 - Coerce and bound input before testing it.
 - `throw createError({ statusCode, statusMessage })` — never return an error

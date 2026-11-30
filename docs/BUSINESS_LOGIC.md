@@ -286,8 +286,11 @@ Sequence:
    trapped between the first and last focusable element. Closing does **not**
    clear the form state — the component unmounts, so a re-open starts fresh.
 
-Server side: see [../API.md](../API.md). Validation is repeated, then the
-payload is either forwarded to `NUXT_CONTACT_WEBHOOK_URL` or logged.
+Server side: see [../API.md](../API.md). The request is first throttled (3 per
+IP per 60 seconds, counted before the body is read), then validation is
+repeated, then the payload is either forwarded to `NUXT_CONTACT_WEBHOOK_URL` or
+logged. **A failed forward is caught and logged**, so the visitor still sees
+success and the enquiry is not lost.
 
 **Denial rule**: any other `sudo …` prints
 `sudo: <arg>: command not found` in red plus a hint naming the one `sudo` that

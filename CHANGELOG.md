@@ -52,7 +52,19 @@ derived from reading the code, not a record of incremental changes.
   `KNOWN_ISSUES.md`, plus root pointer files for the five `docs/` documents
   (2026-11-30). No application code was modified.
 
+### Added
+- **Rate limiting on `POST /api/hire`** — 3 submissions per IP per 60 seconds,
+  counted before the body is read, returning 429 with a `retry-after: 60`
+  header. The client address comes from `CF-Connecting-IP`, falling back to
+  `X-Forwarded-For`. In-memory and therefore per-isolate, so it stops a naive
+  flood but not a distributed one; a Cloudflare WAF rule is the durable answer.
+  Closes `docs/KNOWN_ISSUES.md` A3 (partly).
+
 ### Fixed
+- **A failing contact webhook no longer loses the enquiry.** The outbound
+  `$fetch` is wrapped in `try/catch`; on failure the submission is written to
+  the log and the client still receives 200, instead of a 500 with the message
+  discarded. Closes `docs/KNOWN_ISSUES.md` A2.
 - `.gitignore` now excludes `.wrangler/`, which the Cloudflare build generates
   at the repository root. Without it, `git status` offered to commit build
   output. `ENVIRONMENT.md` updated to match.
