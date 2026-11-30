@@ -1,0 +1,198 @@
+# DEPLOYMENT.md
+
+Target: `https://rdsarkar.com` (the canonical URL hard-coded in `data/cv.ts` →
+`seo.url`, used for the canonical link and all Open Graph tags).
+
+**Host: Cloudflare Pages** (free tier), with the domain registered at
+Hostinger and DNS for `rdsarkar.com` and `www.rdsarkar.com`. Confirmed by the
+owner on 2026-11-30.
+
+Deployment is automated: pushing to `main` builds and deploys via
+`.github/workflows/deploy.yml`. **Full setup and explanation:
+[docs/CI_CD.md](docs/CI_CD.md)** — read that first; this document covers the
+build itself and the manual alternatives.
+
+`netlify.toml` is still committed but is now **inert** — nothing but Netlify
+reads it. It is harmless, and was left in place rather than removed
+unprompted.
+
+## Build
+
+```bash
+npm ci                  # or npm install; postinstall runs `nuxt prepare`
+npm run typecheck       # optional but cheap; currently clean
+npm run build           # nuxt build
+```
+
+With the default preset (`node-server`, confirmed in a local
+`.output/nitro.json`), `nuxt build` produces:
+
+```
+.output/
+  nitro.json            preset + framework metadata
+  public/               client bundle, favicon.svg, og.png, resume.pdf, robots.txt
+  server/index.mjs      the Nitro server entry
+```
+
+Run it with:
+
+```bash
+node .output/server/index.mjs     # honours PORT, default 3000
+# or
+npm run preview
+```
+
+Nitro picks its preset from the environment. On Netlify (where `NETLIFY` is
+set) it switches to the `netlify` preset automatically and writes `dist/` plus
+`.netlify/functions-internal/`, which is why `netlify.toml` declares
+`publish = "dist"`. There is no explicit `nitro.preset` in `nuxt.config.ts`.
+
+## Automated deployment (current setup)
+
+`main` → Cloudflare Pages, via GitHub Actions. Nothing else deploys.
+
+```
+push to main
+   │
+   ▼
+.github/workflows/deploy.yml
+   npm ci → typecheck → NITRO_PRESET=cloudflare-pages npm run build
+   │
+   ▼  wrangler pages deploy dist --branch=main
+Cloudflare Pages → rdsarkar.com
+```
+
+The Cloudflare build writes **`dist/`** (not `.output/`), containing
+`_worker.js/` — which includes the `/api/hire` endpoint, so the contact form
+keeps working. Verified against nitropack 2.14 on 2026-11-30.
+
+Branch policy, the four guards that keep non-`main` branches out of production,
+secrets, DNS and the `www` redirect are all documented in
+[docs/CI_CD.md](docs/CI_CD.md).
+
+## Hosting options
+
+The three below are the manual alternatives. They remain valid because the
+output is a standard Nitro build — useful if you ever move off Cloudflare.
+
+### 1. Any Node host — VPS, Render, Fly, Railway, Coolify
+
+Keeps `POST /api/hire` working. This is the mode the README documents in full,
+including a systemd unit.
+
+```bash
+npm ci && npm run build
+PORT=3000 node .output/server/index.mjs
+```
+
+Put a reverse proxy (Nginx, Caddy, Traefik) in front for TLS on
+`rdsarkar.com` → `127.0.0.1:3000`.
+
+The systemd unit in [README.md](README.md) is the reference for a VPS. Note it
+sets `Environment=NUXT_CONTACT_WEBHOOK_URL=` with an empty value — fill it in,
+or better, move it to an `EnvironmentFile=` outside the repo so the webhook URL
+is not in a world-readable unit file.
+
+### 2. Netlify
+
+`netlify.toml` is committed and complete:
+
+```toml
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+```
+
+Set `NUXT_CONTACT_WEBHOOK_URL` in the Netlify UI under site environment
+variables, not in `netlify.toml`. The endpoint runs as a Netlify function.
+
+### 3. Static hosting — GitHub Pages, S3, Cloudflare Pages, plain Nginx
+
+```bash
+npm run generate        # → .output/public/
+```
+
+Upload `.output/public`. **There is no server in this mode, so `/api/hire` does
+not exist.** `HireModal.vue` will catch the failed `$fetch`, show its error
+state, and offer the `mailto:` link — the form degrades rather than breaks. If
+you choose static hosting, consider pointing the form at a hosted form service
+instead; that change belongs in `HireModal.vue` and must be recorded in
+[API.md](API.md) and [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
+## DNS
+
+Point the `rdsarkar.com` A or CNAME record at whichever host you pick. Keep
+`seo.url` in `data/cv.ts` in step with the real origin — the canonical tag and
+every OG URL come from it, and a mismatch silently damages SEO and link
+previews.
+
+## Environment configuration
+
+One optional variable, `NUXT_CONTACT_WEBHOOK_URL`, set in the **host's**
+environment. Full detail in [ENVIRONMENT.md](ENVIRONMENT.md).
+
+Never commit a `.env`; `.gitignore` already excludes it.
+
+## Database deployment and migrations
+
+None. There is no database, no migration step, no seed step, no backup
+requirement for application data. See [DATABASE.md](DATABASE.md).
+
+The only durable state anywhere is `rdsarkar:view-mode` in each visitor's
+`localStorage`, which needs no deployment handling. Contact submissions are not
+persisted — if the webhook is unset, they exist only in the server log, which
+most platforms rotate away.
+
+## Pre-deploy checklist
+
+With CI in place, the first two items run automatically on every push. The rest
+are still manual.
+
+
+- [ ] `npm run typecheck` passes.
+- [ ] `npm run build` succeeds.
+- [ ] `npm run preview` serves and the boot sequence plays.
+- [ ] `POST /api/hire` returns `{ ok: true, status: 201 }` against the build
+      (skip on a static deploy — confirm the `mailto:` fallback instead).
+- [ ] `seo.url` in `data/cv.ts` matches the origin being deployed to.
+- [ ] `public/resume.pdf` is the current CV (it is the file behind the Résumé
+      link in `socials`).
+- [ ] `public/og.png` renders correctly in a link-preview debugger.
+- [ ] No `.env` and no build output (`dist`, `.output`, `.nuxt`) is staged.
+- [ ] GUI mode prints cleanly (`Ctrl+P`).
+
+## Rollback
+
+There is no database and no migration, so rollback is purely about which build
+is being served — it is always safe and never lossy.
+
+| Host | Rollback |
+| --- | --- |
+| **Cloudflare Pages (current)** | **Workers & Pages → rdsarkar → Deployments → ⋯ → Rollback.** Instant, no rebuild. Or `git revert <sha> && git push` to redeploy the reverted state. |
+| Netlify / Render / Vercel-style | Redeploy the previous successful build from the host's deploy list. |
+| VPS with systemd | Keep the previous `.output/` as `.output.prev/`, swap the directory back and `systemctl restart`. |
+| Static | Re-upload the previous `.output/public`. |
+| Any | `git revert` the offending commit and rebuild. |
+
+Things to know when rolling back:
+
+- **Content changes need a rebuild.** `data/cv.ts` is compiled into the bundle,
+  so reverting CV text means a new build, not a config toggle.
+- **`rdsarkar:view-mode` survives rollbacks.** If you ever rename or re-value
+  that key, old browsers will hold the old value; `useViewMode.ts` ignores any
+  value that is not exactly `'terminal'` or `'gui'`, so a stale key degrades to
+  the default rather than breaking.
+- **In-flight submissions are lost** during any restart, because nothing queues
+  them. Accept this or add persistence deliberately.
+- **Switching from a Node host to static hosting is a breaking change** for the
+  contact form, not a rollback-safe move.
+
+## Caching and CDN
+
+Nothing project-specific is configured — no cache headers, no `routeRules`, no
+`nitro.prerender` entries in `nuxt.config.ts`. Hashed assets under
+`_nuxt/` are safe to cache immutably; the HTML is server-rendered per request
+under the `node-server` preset. If you add cache rules, document them here.

@@ -1,0 +1,63 @@
+# CI — runs on EVERY branch and every pull request.
+#
+# This workflow only CHECKS the code. It never deploys anything, so it is safe
+# to run on experimental branches, on a different project pushed to a branch,
+# or on someone else's pull request.
+#
+# Deployment lives in a separate file: .github/workflows/deploy.yml
+name: CI
+
+on:
+  push:
+    branches: ['**']        # every branch, including main
+    tags-ignore: ['**']     # tags are handled by nothing; skip them
+  pull_request:
+    branches: [main]
+  workflow_dispatch:        # lets you press "Run workflow" by hand
+
+# If you push twice in a row to the same branch, cancel the older run.
+# Keyed by ref, so main and feature branches never cancel each other.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the branch that triggered this run
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'        # matches NODE_VERSION in netlify.toml
+          cache: npm                # caches ~/.npm between runs
+
+      # `npm ci` installs exactly what package-lock.json pins — reproducible,
+      # unlike `npm install` which may resolve newer versions. Its postinstall
+      # hook runs `nuxt prepare`, which generates .nuxt/tsconfig.json; the
+      # typecheck step below depends on that file existing.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck (vue-tsc)
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      # Proves the server bundle was actually emitted, rather than trusting a
+      # zero exit code. Nothing is uploaded or deployed.
+      - name: Confirm build output exists
+        run: |
+          test -f .output/server/index.mjs
+          test -d .output/public
+          echo "Build output OK"
+          du -sh .output

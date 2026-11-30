@@ -1,0 +1,141 @@
+# Changelog
+
+All notable changes to this project are recorded here.
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+This project does not currently use semantic versioning — it is a continuously
+deployed personal site with no releases. Entries are grouped by date of
+deployment, or left under `Unreleased` until deployed.
+
+---
+
+## Historical entries have not been reconstructed
+
+**No change history exists prior to 2026-11-29.** The repository contains a
+single commit:
+
+```
+68221f2  2026-11-29  Add terminal-style CV site for rdsarkar.com
+```
+
+That commit introduced the entire application at once. There are no tags, no
+branches, no release notes, no prior repository and no issue tracker available
+from this working copy, so there is nothing reliable to reconstruct a history
+from. No historical entries have been invented.
+
+The entry below describes the state that commit established. It is a snapshot
+derived from reading the code, not a record of incremental changes.
+
+---
+
+## [Unreleased]
+
+### Added
+- **CI/CD via GitHub Actions** (2026-11-30):
+  - `.github/workflows/ci.yml` — runs `npm ci`, `npm run typecheck` and
+    `npm run build` on **every branch** and every pull request, then asserts
+    the build output exists. Never deploys.
+  - `.github/workflows/deploy.yml` — on pushes to **`main` only**, builds with
+    `NITRO_PRESET=cloudflare-pages` and deploys to Cloudflare Pages with
+    `wrangler pages deploy dist --branch=main`. Four independent guards keep
+    non-`main` branches out of production.
+  - `docs/CI_CD.md` — step-by-step setup (Cloudflare API token, Direct Upload
+    project, GitHub secrets, Hostinger → Cloudflare nameservers, apex + `www`
+    custom domains, the `www` → apex redirect, the runtime webhook variable),
+    a line-by-line explanation of both workflows, daily usage, rollback,
+    repo-specific gotchas and a troubleshooting table.
+- Documentation set: `AGENTS.md`, `PROJECT.md`, `ARCHITECTURE.md`,
+  `CONVENTIONS.md`, `DATABASE.md`, `API.md`, `TESTING.md`, `ENVIRONMENT.md`,
+  `DEPLOYMENT.md`, `DECISIONS.md`, this file, and `docs/` containing
+  `BUSINESS_LOGIC.md`, `USER_FLOWS.md`, `INTEGRATIONS.md`, `SECURITY.md`,
+  `KNOWN_ISSUES.md`, plus root pointer files for the five `docs/` documents
+  (2026-11-30). No application code was modified.
+
+### Changed
+- `DEPLOYMENT.md`, `TESTING.md`, `AGENTS.md`, `DECISIONS.md`,
+  `docs/SECURITY.md` and `docs/KNOWN_ISSUES.md` updated to reflect that CI/CD
+  now exists and that the host is confirmed as Cloudflare Pages. No application
+  code was modified.
+- `AGENTS.md` rule 19 now states that **pushing to `main` deploys to
+  production**, and forbids weakening the deploy workflow's branch guards.
+
+### Fixed
+- Nothing. Issues found during the documentation review are catalogued in
+  [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) and left unfixed.
+
+---
+
+## 2026-11-29 — initial implementation
+
+Established by commit `68221f2`. Reconstructed from the source, not from commit
+history.
+
+### Added
+- Nuxt 3 application (SSR enabled), Vue 3 Composition API, TypeScript,
+  Tailwind CSS. Zero runtime dependencies.
+- Single route, `pages/index.vue`, with `app.vue` providing the CRT overlay
+  layers.
+- Fake `go run rajdeep.go` boot sequence — 14 authored lines with per-line
+  pacing, click-to-skip (`components/TerminalBoot.vue`, `bootSequence` in
+  `data/cv.ts`).
+- Interactive shell: 12 commands (`whoami`, `skills`, `experience`, `projects`,
+  `contact`, `help`, `clear`, plus hidden `gui`, `ls`, `neofetch`, `go`,
+  `exit`), 7 aliases, command history with `↑`/`↓`, Tab completion on unique
+  prefixes, `Ctrl+L` clear and `Ctrl+C` interrupt
+  (`components/TerminalShell.vue`, `composables/useCommands.ts`).
+- Queue-driven typewriter animation with per-line `instant` and `gapMs`
+  overrides and a lossless `skip()` (`composables/useTypewriter.ts`).
+- Command chips so no typing is required (`components/CommandChips.vue`).
+- Terminal ⇄ GUI mode switch persisted to `localStorage` under
+  `rdsarkar:view-mode` (`composables/useViewMode.ts`,
+  `components/ModeToggle.vue`).
+- Plain, printable CV view with timeline, project cards, education and
+  references (`components/GuiCv.vue`) plus print styles in
+  `assets/css/main.css`.
+- `skills` rendered as a syntax-coloured Go `struct` with `json:` tags derived
+  from field names.
+- `sudo hire rajdeep` easter egg (also `hire`, `hire me`, and a GUI button):
+  auth theatre, 110-piece confetti burst, contact modal
+  (`components/ConfettiBurst.vue`, `components/HireModal.vue`).
+- `POST /api/hire` — validates the submission, then forwards it to
+  `NUXT_CONTACT_WEBHOOK_URL` if set, or logs it (`server/api/hire.post.ts`).
+- Contact form with a four-state machine, focus trap, Escape-to-close and an
+  unconditional pre-filled `mailto:` fallback.
+- CRT treatment: scanlines, vignette, cyan bloom and a slow flicker, all
+  disabled or reduced under `prefers-reduced-motion`.
+- SEO: title template, description, author, theme-color, full Open Graph and
+  Twitter card tags, canonical URL and `Person` JSON-LD built from the content
+  module (`pages/index.vue`).
+- Visually hidden full CV in the server HTML for crawlers and screen readers
+  (`components/SeoContent.vue`).
+- All content centralised in `data/cv.ts`: profile, 7 skill groups, 1 role,
+  6 projects, 3 education entries, 2 references (names and titles only),
+  5 social links, SEO strings and the boot sequence.
+- Shared types in `types/terminal.ts`.
+- Project palette, font stacks, shadow and keyframes in `tailwind.config.js`.
+- Static assets: `public/resume.pdf`, `public/og.png`, `public/favicon.svg`,
+  `public/robots.txt`. Source document `CV_RAJDEEP.pdf` at the repository root.
+- `netlify.toml` (Node 20) and `.env.example`.
+- `README.md` with setup, feature notes, a layout map, instructions for adding
+  a command, and deployment guidance including a systemd unit.
+
+### Known at the time of writing
+- `profile.yearsExperience` is `4` while the employment dates run from
+  September 2021 — flagged as an open decision in `README.md`.
+- No test suite, no linter, no CI. *(CI/CD added later — see Unreleased.)*
+- See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for the full inventory.
+
+---
+
+## How to maintain this file
+
+- Add an entry under `Unreleased` in the same change as the code. This is
+  [AGENTS.md](AGENTS.md) rule 12.
+- Use the Keep a Changelog groups: `Added`, `Changed`, `Deprecated`,
+  `Removed`, `Fixed`, `Security`.
+- Write for someone who has not read the diff. Name the user-visible effect,
+  then the file.
+- Move `Unreleased` under a dated heading when it goes live.
+- Record *why* in [DECISIONS.md](DECISIONS.md), not here. This file records
+  *what*.
+- Do not add entries for documentation-only typo fixes.
