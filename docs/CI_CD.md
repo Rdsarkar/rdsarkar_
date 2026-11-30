@@ -233,11 +233,27 @@ name, so branches never cancel each other.
 | Step | Why |
 | --- | --- |
 | `actions/checkout@v4` | the VM starts empty; this clones your code |
-| `actions/setup-node@v4`, `node-version: '20'` | `cache: npm` reuses the npm cache between runs |
-| `npm ci` | installs **exactly** what `package-lock.json` pins. `npm install` could resolve newer versions and make CI non-reproducible. Its `postinstall` runs `nuxt prepare`, which generates `.nuxt/tsconfig.json` — the next step needs that file |
-| `npm run typecheck` | `vue-tsc`. Currently your only real automated check |
-| `npm run build` | a real production build; catches what types alone miss |
-| `test -f .output/server/index.mjs` | proves output was emitted rather than trusting an exit code |
+| `actions/setup-node@v4`, `node-version: '20'` | caching is enabled only when a lockfile exists (`hashFiles('package-lock.json') != '' && 'npm' || ''`), because the cache key is built from it |
+| install | `npm ci` when `package-lock.json` exists — installs **exactly** what it pins, unlike `npm install` which may resolve newer versions. Falls back to `npm install` with a warning annotation if there is no lockfile. In this project `postinstall` runs `nuxt prepare`, generating `.nuxt/tsconfig.json`, which the next step needs |
+| `npm run --if-present typecheck` | `vue-tsc`. `--if-present` means a project without the script is skipped, not failed |
+| `npm run --if-present build` | a real production build; catches what types alone miss |
+| output check | proves a build produced something rather than trusting an exit code. Looks for `.output`, `dist`, `build`, `out`, `.next`, `.svelte-kit`. Skipped entirely when no `build` script is defined |
+
+### It is portable on purpose
+
+This single file can be copied into any npm project and will work. It assumes
+only that npm is used and that `npm run build` builds the project *if* such a
+script exists.
+
+`public` is deliberately **absent** from the output-directory list: in Nuxt and
+Vite projects it is a *source* directory that always exists, so including it
+would make the check pass even when the build produced nothing. (This was found
+by testing the logic, not by reading it.)
+
+To reuse it: create `.github/workflows/ci.yml` in the other project. That one
+file is the whole of CI — nothing else is needed. Note that **CD is not in the
+repository at all**; it lives in the Cloudflare dashboard, so a different
+project needs its own Cloudflare project and its own build settings.
 
 Note this builds the **`node-server`** output into `.output/`, because
 `CF_PAGES` is not set on a GitHub runner. That is fine — CI is proving the code

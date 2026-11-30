@@ -4,7 +4,24 @@
 # to run on experimental branches, on a different project pushed to a branch,
 # or on someone else's pull request.
 #
-# Deployment lives in a separate file: .github/workflows/deploy.yml
+# Deployment is NOT in this repository: Cloudflare Pages/Workers watches the
+# `main` branch and builds it using the settings in the Cloudflare dashboard.
+# See docs/CI_CD.md.
+#
+# ---------------------------------------------------------------------------
+# PORTABLE: copy this single file into any npm-based project and it works.
+# It makes only these assumptions:
+#
+#   * the project uses npm (a package.json exists)
+#   * `npm run build` builds it, IF a build script exists
+#
+# `typecheck` and `build` are run with --if-present, so a project without
+# those scripts is skipped rather than failed. The output check looks for the
+# usual build directories instead of one framework's layout.
+#
+# To copy it: create .github/workflows/ci.yml in the other project. Nothing
+# else is needed.
+# ---------------------------------------------------------------------------
 name: CI
 
 on:
@@ -34,30 +51,56 @@ jobs:
       - name: Check out the branch that triggered this run
         uses: actions/checkout@v4
 
+      # Caching needs a lockfile to build its key, so it is enabled only when
+      # one is present. An empty string disables the cache.
       - name: Set up Node 20
         uses: actions/setup-node@v4
         with:
-          node-version: '20'        # matches NODE_VERSION in netlify.toml
-          cache: npm                # caches ~/.npm between runs
+          node-version: '20'          # keep in step with NODE_VERSION in Cloudflare
+          cache: ${{ hashFiles('package-lock.json') != '' && 'npm' || '' }}
 
       # `npm ci` installs exactly what package-lock.json pins — reproducible,
-      # unlike `npm install` which may resolve newer versions. Its postinstall
-      # hook runs `nuxt prepare`, which generates .nuxt/tsconfig.json; the
-      # typecheck step below depends on that file existing.
+      # unlike `npm install` which may resolve newer versions. In this project
+      # its postinstall hook runs `nuxt prepare`, which generates
+      # .nuxt/tsconfig.json; the typecheck step below depends on that file.
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::warning::No package-lock.json found — falling back to 'npm install'. Installs will not be reproducible."
+            npm install
+          fi
 
-      - name: Typecheck (vue-tsc)
-        run: npm run typecheck
+      # --if-present: skipped without failing if the script is not defined.
+      - name: Typecheck
+        run: npm run --if-present typecheck
 
-      - name: Production build
-        run: npm run build
+      - name: Build
+        run: npm run --if-present build
 
-      # Proves the server bundle was actually emitted, rather than trusting a
-      # zero exit code. Nothing is uploaded or deployed.
+      # Proves a build actually produced something, rather than trusting a zero
+      # exit code. Checks the common output directories so this stays useful
+      # when the file is copied into a non-Nuxt project.
+      #
+      # `public` is deliberately NOT in the list: in Nuxt and Vite projects it
+      # is a SOURCE directory that always exists, so including it would make
+      # this check pass even when the build produced nothing.
       - name: Confirm build output exists
         run: |
-          test -f .output/server/index.mjs
-          test -d .output/public
-          echo "Build output OK"
-          du -sh .output
+          if ! node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)" 2>/dev/null; then
+            echo "No build script defined — nothing to check."
+            exit 0
+          fi
+          found=""
+          for d in .output dist build out .next .svelte-kit; do
+            if [ -e "$d" ]; then
+              found="$found $d"
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::error::A build script ran but produced none of the usual output directories."
+            exit 1
+          fi
+          echo "Build output found:$found"
+          du -sh $found

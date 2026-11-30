@@ -52,6 +52,15 @@ derived from reading the code, not a record of incremental changes.
   `KNOWN_ISSUES.md`, plus root pointer files for the five `docs/` documents
   (2026-11-30). No application code was modified.
 
+### Changed
+- `.github/workflows/ci.yml` is now **portable**: it can be copied into any
+  npm project unchanged. `typecheck` and `build` run with `--if-present` so a
+  missing script is skipped rather than failed; npm caching is enabled only
+  when a lockfile exists; install falls back to `npm install` with a warning
+  when there is no lockfile; and the output check looks for the common build
+  directories instead of Nuxt's specific layout. `public` is excluded from that
+  list because it is a source directory in Nuxt and Vite projects.
+
 ### Added
 - **Rate limiting on `POST /api/hire`** — 3 submissions per IP per 60 seconds,
   counted before the body is read, returning 429 with a `retry-after: 60`
